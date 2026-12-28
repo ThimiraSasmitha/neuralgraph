@@ -1,1 +1,39 @@
-*.rs linguist-language=Rust
+# Default text normalization
+* text=auto eol=lf
+
+# Rust sources
+*.rs text eol=lf linguist-language=Rust
+
+# Web & config files
+*.toml text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+
+# Scripts
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.bin binary
+*.onnx binary
+*.gguf binary
+*.safetensors binary
+*.parquet binary
+*.zip binary
+*.gz binary
