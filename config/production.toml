@@ -1,1 +1,36 @@
+# NeuralGraph — Production Environment Overrides
+# Loaded when APP_ENV=production (after config/default.toml).
+# Supply credentials and environment-specific URLs via environment variables.
 
+[app]
+environment = "production"
+
+[server]
+host = "0.0.0.0"
+port = 8080
+request_timeout_secs = 15
+max_body_bytes = 5242880 # 5 MiB
+
+[server.cors]
+enabled = true
+# Restrict to explicit frontend origin(s) via CORS_ALLOWED_ORIGINS in deployment.
+allowed_origins = []
+allowed_methods = ["GET", "POST", "OPTIONS"]
+allowed_headers = ["Content-Type", "Authorization"]
+
+[database]
+# Must be overridden via DATABASE_URL secret at runtime.
+max_connections = 25
+min_connections = 5
+acquire_timeout_secs = 3
+idle_timeout_secs = 600
+run_migrations_on_startup = false
+
+[qdrant]
+timeout_secs = 5
+
+[logging]
+level = "info"
+format = "json"
+to_stdout = true
+to_file = false
