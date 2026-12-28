@@ -1,1 +1,298 @@
+openapi: 3.1.0
+info:
+  title: NeuralGraph API
+  version: 0.1.0
+  description: >
+    Shared HTTP API contract for NeuralGraph, an AI-powered knowledge graph and
+    hybrid GraphRAG platform built in Rust.
 
+    Backing PostgreSQL tables:
+    - `nodes (id UUID PK, label TEXT, metadata JSONB, created_at TIMESTAMPTZ)`
+    - `edges (id UUID PK, source_id UUID, target_id UUID, weight FLOAT)`
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8080
+    description: Local backend server (shared contract base URL)
+
+tags:
+  - name: Graph
+    description: Knowledge graph node, edge, and graph retrieval operations
+  - name: Health
+    description: Service health monitoring
+
+paths:
+  /api/nodes:
+    post:
+      tags: [Graph]
+      summary: Create a graph node
+      operationId: createNode
+      description: Inserts a new node record into the `nodes` table and returns its generated identifier and timestamp.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNodeRequest"
+            example:
+              label: GraphRAG
+              metadata:
+                category: concept
+                source: research-notes
+      responses:
+        "200":
+          description: Node created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateNodeResponse"
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440000
+                label: GraphRAG
+                created_at: "2026-12-28T07:15:00Z"
+        "201":
+          description: Node created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateNodeResponse"
+        "400":
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/graph:
+    get:
+      tags: [Graph]
+      summary: Retrieve the knowledge graph
+      operationId: getGraph
+      description: Returns all nodes and edges currently stored in PostgreSQL.
+      responses:
+        "200":
+          description: Current knowledge graph snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphResponse"
+              example:
+                nodes:
+                  - id: 550e8400-e29b-41d4-a716-446655440000
+                    label: GraphRAG
+                    metadata:
+                      category: concept
+                    created_at: "2026-12-28T07:15:00Z"
+                  - id: 6ba7b810-9dad-11d1-80b4-00c04fd430c8
+                    label: Vector Search
+                    metadata:
+                      category: retrieval
+                    created_at: "2026-12-28T07:16:00Z"
+                edges:
+                  - id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                    source_id: 550e8400-e29b-41d4-a716-446655440000
+                    target_id: 6ba7b810-9dad-11d1-80b4-00c04fd430c8
+                    weight: 0.5
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/edges:
+    post:
+      tags: [Graph]
+      summary: Create a graph edge
+      operationId: createEdge
+      description: Inserts a directed weighted edge between two nodes in the `edges` table.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEdgeRequest"
+            example:
+              source_id: 550e8400-e29b-41d4-a716-446655440000
+              target_id: 6ba7b810-9dad-11d1-80b4-00c04fd430c8
+              weight: 0.5
+      responses:
+        "200":
+          description: Edge created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateEdgeResponse"
+              example:
+                id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                status: ok
+        "201":
+          description: Edge created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateEdgeResponse"
+        "400":
+          description: Invalid request payload or unknown node reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Service health check
+      operationId: healthCheck
+      description: Reports service liveness status (implemented in the starter `neuralgraph-api` binary).
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+              example:
+                status: healthy
+                service: NeuralGraph API
+                version: 0.1.0
+
+components:
+  schemas:
+    CreateNodeRequest:
+      type: object
+      required: [label, metadata]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          description: Human-readable node label stored in `nodes.label` (`TEXT`).
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Arbitrary JSON metadata stored in `nodes.metadata` (`JSONB`).
+
+    CreateNodeResponse:
+      type: object
+      required: [id, label, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Generated node UUID (`nodes.id`).
+        label:
+          type: string
+          description: Stored node label (`nodes.label`).
+        created_at:
+          type: string
+          format: date-time
+          description: ISO-8601 creation timestamp (`nodes.created_at`).
+
+    Node:
+      type: object
+      required: [id, label, metadata, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    CreateEdgeRequest:
+      type: object
+      required: [source_id, target_id, weight]
+      properties:
+        source_id:
+          type: string
+          format: uuid
+          description: Source node UUID (`edges.source_id`).
+        target_id:
+          type: string
+          format: uuid
+          description: Target node UUID (`edges.target_id`).
+        weight:
+          type: number
+          format: double
+          description: Edge weight stored in `edges.weight` (`FLOAT`).
+
+    CreateEdgeResponse:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Generated edge UUID (`edges.id`).
+        status:
+          type: string
+          enum: [ok]
+          description: Operation status indicator.
+
+    Edge:
+      type: object
+      required: [id, source_id, target_id, weight]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_id:
+          type: string
+          format: uuid
+        target_id:
+          type: string
+          format: uuid
+        weight:
+          type: number
+          format: double
+
+    GraphResponse:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Node"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/Edge"
+
+    HealthResponse:
+      type: object
+      required: [status, service, version]
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+        version:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Human-readable error message.
