@@ -1,0 +1,3 @@
+-- Rollback for 001_initial_schema.sql
+DROP TABLE IF EXISTS edges;
+DROP TABLE IF EXISTS nodes;
